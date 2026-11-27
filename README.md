@@ -16,17 +16,12 @@ The software runs live via the terminal, making an HTTP request to fetch dining 
 - **Libraries:** None
 - **External tools:** curl, jq, Purdue Housing & Food Services (HFS) Dining Menus API
 
-## Setup
+## Setup & Usage
 
-Run the following: 
-git clone [https://github.com/your-username/purdue-protein.git]
-cd purdue-protein
-chmod +x purdue-protein.sh
-
-## Usage
-
-Run:
-./purdue-protein.sh
+1. Clone the repository: `git clone https://github.com/r8lee8-gh/Purdue-Protein.git`
+2. Navigate to the directory: `cd Purdue-Protein`
+3. Make the script executable: `chmod +x purdue-protein.sh`
+4. Run the script: `./purdue-protein.sh`
 
 ## Roadmap
 
@@ -35,4 +30,4 @@ Run:
 - [ ] Build a local taste-rating scoring system to balance preferences against nutritional value
 
 ## Author
-Robert Lee, https://github.com/r8lee8-gh
+Robert Lee, [GitHub](https://github.com/r8lee8-gh)
