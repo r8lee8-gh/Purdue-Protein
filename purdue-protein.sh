@@ -5,7 +5,9 @@ date_str=$(date +"%m-%d-%Y")
 # Default is 0 so there is no minimum unless one is given
 min_protein=0
 
-# If $1 has a dash, treat it as a date; otherwise treat it as min_protein
+ratio_min_protein=10
+
+# If $1 has a dash, treat it as a date, otherwise treat it as min_protein
 if [[ "$1" == *-* ]]; then
   date_str="$1"
   if [ "$2" != "" ]; then
@@ -21,8 +23,7 @@ locations="Ford Wiley Windsor Hillenbrand Earhart"
 for location in $locations; do
 
   url="https://api.hfs.purdue.edu/menus/v2/locations/$location/$date_str"
-  
-  echo "----------------------------------------"
+
   echo "Checking $location for $date_str:"
 
   json=$(curl -s "$url")
@@ -37,13 +38,21 @@ for location in $locations; do
   # sort -u removes repeats, since the same item can be on more than one meal
   ids=$(echo "$json" | jq -r '.Meals[].Stations[].Items[] | select(.NutritionReady == true) | .ID' | sort -u)
 
-  # Keep track of the top 3 for this location (reset for every location)
+  # Top 3 by total protein for this location (reset for every location)
   first_protein=0
   first_line=""
   second_protein=0
   second_line=""
   third_protein=0
   third_line=""
+
+  # Top 3 by protein per 100 calories for this location (also reset)
+  ratio_first=0
+  ratio_first_line=""
+  ratio_second=0
+  ratio_second_line=""
+  ratio_third=0
+  ratio_third_line=""
 
   for id in $ids; do
     item_json=$(curl -s "https://api.hfs.purdue.edu/menus/v2/items/$id")
@@ -55,12 +64,21 @@ for location in $locations; do
 
     # Cut off anything after the decimal point for easier use of -ge
     protein_int=${protein%.*}
+    calories_int=${calories%.*}
 
     if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]]; then
 
-      line="$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
+      # Protein per 100 calories with decimal pnt
+      ratio=0
+      ratio_text="n/a"
+      if [[ "$calories_int" != "" ]] && [[ "$calories_int" != "null" ]] && [[ "$calories_int" -gt 0 ]]; then
+        ratio=$(( protein_int * 1000 / calories_int ))
+        ratio_text="$(( ratio / 10 )).$(( ratio % 10 ))"
+      fi
 
-      # Check if this item beats first, second, or third place
+      line="$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs | Protein per 100 cal: $ratio_text"
+
+      # Check if this item beats first, second, or third place for total protein
       if [[ "$protein_int" -gt "$first_protein" ]]; then
         third_protein=$second_protein
         third_line=$second_line
@@ -78,21 +96,57 @@ for location in $locations; do
         third_line=$line
       fi
 
+      # Same idea for the ratio list, but only for items with enough protein
+      if [[ "$ratio" -gt 0 ]] && [[ "$protein_int" -ge "$ratio_min_protein" ]]; then
+        if [[ "$ratio" -gt "$ratio_first" ]]; then
+          ratio_third=$ratio_second
+          ratio_third_line=$ratio_second_line
+          ratio_second=$ratio_first
+          ratio_second_line=$ratio_first_line
+          ratio_first=$ratio
+          ratio_first_line=$line
+        elif [[ "$ratio" -gt "$ratio_second" ]]; then
+          ratio_third=$ratio_second
+          ratio_third_line=$ratio_second_line
+          ratio_second=$ratio
+          ratio_second_line=$line
+        elif [[ "$ratio" -gt "$ratio_third" ]]; then
+          ratio_third=$ratio
+          ratio_third_line=$line
+        fi
+      fi
+
     fi
 
   done
 
-  # Print whatever top items were found
+  # Print the results for this location
   if [[ "$first_line" == "" ]]; then
     echo "No items found with at least $min_protein grams of protein at $location."
   else
-    echo "$first_line"
+    echo "Most protein:"
+    echo "  $first_line"
     if [[ "$second_line" != "" ]]; then
-      echo "$second_line"
+      echo "  $second_line"
     fi
     if [[ "$third_line" != "" ]]; then
-      echo "$third_line"
+      echo "  $third_line"
+    fi
+
+    echo "Leanest protein (most protein per 100 calories, at least ${ratio_min_protein}g protein):"
+    if [[ "$ratio_first_line" == "" ]]; then
+      echo "  No items qualified."
+    else
+      echo "  $ratio_first_line"
+      if [[ "$ratio_second_line" != "" ]]; then
+        echo "  $ratio_second_line"
+      fi
+      if [[ "$ratio_third_line" != "" ]]; then
+        echo "  $ratio_third_line"
+      fi
     fi
   fi
+
+  echo ""
 
 done
