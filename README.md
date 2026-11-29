@@ -26,8 +26,8 @@ The software runs live via the terminal, making an HTTP request to fetch dining 
 
 ## Roadmap
 
+- [x] Implement macronutrient efficiency ratios (protein-to-calorie ratio)
 - [ ] Calculate a "Walk-Worthiness" score based on walking distance vs. protein payoff
-- [ ] Implement macronutrient efficiency ratios (protein-to-calorie and protein-to-fat ratios)
 - [ ] Build a local taste-rating scoring system to balance preferences against nutritional value
 
 ## Author

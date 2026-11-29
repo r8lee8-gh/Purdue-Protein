@@ -73,7 +73,7 @@ for location in $locations; do
     protein_int=${protein%.*}
     calories_int=${calories%.*}
 
-    if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]]; then
+    if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]] && [[ "$protein_int" -le 75 ]] && [[ "$calories_int" -le 1500 ]]; then
 
       # Protein per 100 calories with decimal pnt
       ratio=0
