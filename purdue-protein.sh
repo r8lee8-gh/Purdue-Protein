@@ -17,6 +17,13 @@ elif [ "$1" != "" ]; then
   min_protein="$1"
 fi
 
+best_protein_value=0
+best_protein_line=""
+best_protein_hall=""
+best_ratio_value=0
+best_ratio_line=""
+best_ratio_hall=""
+
 locations="Ford Wiley Windsor Hillenbrand Earhart"
 
 # Loop through each dining hall location and fetch the menu for the specified date
@@ -132,7 +139,7 @@ for location in $locations; do
     if [[ "$third_line" != "" ]]; then
       echo "  $third_line"
     fi
-
+    echo ""
     echo "Leanest protein (most protein per 100 calories, at least ${ratio_min_protein}g protein):"
     if [[ "$ratio_first_line" == "" ]]; then
       echo "  No items qualified."
@@ -147,6 +154,29 @@ for location in $locations; do
     fi
   fi
 
+  if [[ "$first_protein" -gt "$best_protein_value" ]]; then
+    best_protein_value=$first_protein
+    best_protein_line=$first_line
+    best_protein_hall=$location
+  fi
+  if [[ "$ratio_first" -gt "$best_ratio_value" ]]; then
+    best_ratio_value=$ratio_first
+    best_ratio_line=$ratio_first_line
+    best_ratio_hall=$location
+  fi
+
   echo ""
 
 done
+echo ""
+echo "-----Best items on campus for $date_str-----"
+if [[ "$best_protein_line" == "" ]]; then
+  echo "No items found on any menu."
+else
+  echo "Highest protein: $best_protein_hall - $best_protein_line"
+  if [[ "$best_ratio_line" != "" ]]; then
+    echo "Leanest protein: $best_ratio_hall - $best_ratio_line"
+  else
+    echo "Leanest protein: no items qualified."
+  fi
+fi
