@@ -1,5 +1,8 @@
 #!/bin/bash
 
+# Shows the highest-protein items at each dining hall for a day,
+# ranked by total protein and by protein per calorie. Also shows whether a
+# farther hall is worth the extra walk compared to Wiley, starting from the CoRec.
 
 if ! command -v jq > /dev/null; then
   echo "Error: jq is not installed. Please install it and try again."
@@ -18,6 +21,7 @@ date_str=$(date +"%m-%d-%Y")
 # Default is 0 so there is no minimum unless one is given
 min_protein=0
 
+# Without a minimum here, a very small item would win the protein-per-calorie list
 ratio_min_protein=10
 
 # If $1 has a dash, treat it as a date, otherwise treat it as min_protein
@@ -30,18 +34,19 @@ elif [ "$1" != "" ]; then
   min_protein="$1"
 fi
 
-#Check if the date is in the correct format (MM-DD-YYYY)
+# This only checks the format, an extreme date like 99-99-2026 still passes. 
+# =~ is a bash regex operator to check if the string matches the regex pattern.
 if ! [[ "$date_str" =~ ^[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]]; then
   echo "Error: '$date_str' is not a valid date. Use MM-DD-YYYY, like 11-30-2026."
   exit 1
 fi
 
-#Check if the minimum protein is a whole number
 if ! [[ "$min_protein" =~ ^[0-9]+$ ]]; then
   echo "Error: minimum protein must be a whole number, like 25"
   exit 1
 fi
 
+# These are set before the loop so they are not reset each iteration
 best_protein_value=0
 best_protein_line=""
 best_protein_hall=""
@@ -49,9 +54,13 @@ best_ratio_value=0
 best_ratio_line=""
 best_ratio_hall=""
 
+# Wiley goes first because it is closest to the CoRec, helping the walk-worthiness calculation
 locations="Wiley Ford Windsor Hillenbrand Earhart"
 
+# Wiley's walking time from the CoRec
 baseline_minutes=1
+
+# base protein val for walk-worthiness comparison
 wiley_protein=0
 
 # Loop through each dining hall location and fetch the menu for the specified date
@@ -97,23 +106,29 @@ for location in $locations; do
     fat=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total fat") | .Value')
     carbs=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total Carbohydrate") | .Value')
 
-    # Cut off anything after the decimal point for easier use of -ge
+    # The API returns decimals like 28.0376, but bash can only compare whole
+    # numbers, so these drop everything after the decimal point. Consequence:
+    # numbers like 28.04g and 28.84g tie, and the one seen first keeps the higher spot.
     protein_int=${protein%.*}
     calories_int=${calories%.*}
 
+
+    # The 75g and 1500 calorie limits ignore bad API data, some items report a
+    # whole batch (for example 150g protein and 3800 calories) instead of one serving
     if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]] && [[ "$protein_int" -le 75 ]] && [[ "$calories_int" -le 1500 ]]; then
 
-      # Protein per 100 calories with decimal pnt
+      # Bash has no decimals, so the ratio is multiplied by 10 to keep a decimal place. 
       ratio=0
       ratio_text="n/a"
       if [[ "$calories_int" != "" ]] && [[ "$calories_int" != "null" ]] && [[ "$calories_int" -gt 0 ]]; then
-        ratio=$(( protein_int * 1000 / calories_int ))
+        ratio=$(( protein_int * 1000 / calories_int )) 
         ratio_text="$(( ratio / 10 )).$(( ratio % 10 ))"
       fi
 
       line="$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs | Protein per 100 cal: $ratio_text"
 
       # Check if this item beats first, second, or third place for total protein
+      # A new best pushes the old first and second place down one spot.
       if [[ "$protein_int" -gt "$first_protein" ]]; then
         third_protein=$second_protein
         third_line=$second_line
@@ -155,7 +170,6 @@ for location in $locations; do
 
   done
 
-  # Print the results for this location
   if [[ "$first_line" == "" ]]; then
     echo "No items found with at least $min_protein grams of protein at $location."
   else
@@ -182,6 +196,7 @@ for location in $locations; do
     fi
   fi
 
+  # The best item on campus must be a hall's first place, so only each hall's first place is compared
   if [[ "$first_protein" -gt "$best_protein_value" ]]; then
     best_protein_value=$first_protein
     best_protein_line=$first_line
@@ -195,7 +210,7 @@ for location in $locations; do
 
   if [[ "$first_protein" -gt 0 ]]; then
 
-    # Walking time in minutes from the CoRec to this hall
+    # Hardcoded from Google Maps because the dining API has no distance data
     case "$location" in
       Wiley)       walk_minutes=1 ;;
       Ford)        walk_minutes=7 ;;
@@ -204,7 +219,7 @@ for location in $locations; do
       Earhart)     walk_minutes=15 ;;
     esac
   
-  if [[ "$location" == "Wiley" ]]; then
+    if [[ "$location" == "Wiley" ]]; then
       wiley_protein=$first_protein
       echo "Walk-worthiness: Wiley is closest to the CoRec ($walk_minutes min), so it is the baseline."
     elif [[ "$wiley_protein" == 0 ]]; then
@@ -216,10 +231,13 @@ for location in $locations; do
       if [[ "$extra_protein" -le 0 ]]; then
         echo "Walk-worthiness: +${extra_minutes} min vs Wiley, no extra protein - Not worth it"
       else
-        # Extra protein per extra minute, times 10 to keep one decimal place
+        # Multiplied by 10 for one decimal place, same trick as the ratio above
         score10=$(( extra_protein * 10 / extra_minutes ))
         score_text="$(( score10 / 10 )).$(( score10 % 10 ))"
 
+        # Thresholds are in tenths: 20 means 2.0g of extra protein per extra
+        # minute. The verdicts are arbitrary, but they are meant to be a simple guide for whether
+        # the extra walk is worth it.
         if [[ "$score10" -ge 20 ]]; then
           verdict="Worth the walk"
         elif [[ "$score10" -ge 10 ]]; then
