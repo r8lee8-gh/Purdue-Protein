@@ -178,6 +178,34 @@ for location in $locations; do
       Hillenbrand) walk_minutes=7 ;;
       Earhart)     walk_minutes=15 ;;
     esac
+  
+  if [[ "$location" == "Wiley" ]]; then
+      wiley_protein=$first_protein
+      echo "Walk-worthiness: Wiley is closest to the CoRec ($walk_minutes min), so it is the baseline."
+    elif [[ "$wiley_protein" -eq 0 ]]; then
+      echo "Walk-worthiness: not available"
+    else
+      extra_minutes=$(( walk_minutes - baseline_minutes ))
+      extra_protein=$(( first_protein - wiley_protein ))
+
+      if [[ "$extra_protein" -le 0 ]]; then
+        echo "Walk-worthiness: +${extra_minutes} min vs Wiley, no extra protein - Not worth it"
+      else
+        # Extra protein per extra minute, times 10 to keep one decimal place
+        score10=$(( extra_protein * 10 / extra_minutes ))
+        score_text="$(( score10 / 10 )).$(( score10 % 10 ))"
+
+        if [[ "$score10" -ge 20 ]]; then
+          verdict="Worth the walk"
+        elif [[ "$score10" -ge 10 ]]; then
+          verdict="Maybe"
+        else
+          verdict="Not worth it"
+        fi
+
+        echo "Walk-worthiness: +${extra_protein}g protein for +${extra_minutes} min (${score_text}g per extra min) - $verdict"
+      fi
+    fi
   fi
 
   echo ""
