@@ -24,7 +24,10 @@ best_ratio_value=0
 best_ratio_line=""
 best_ratio_hall=""
 
-locations="Ford Wiley Windsor Hillenbrand Earhart"
+locations="Wiley Ford Windsor Hillenbrand Earhart"
+
+baseline_minutes=1
+wiley_protein=0
 
 # Loop through each dining hall location and fetch the menu for the specified date
 for location in $locations; do
@@ -163,6 +166,18 @@ for location in $locations; do
     best_ratio_value=$ratio_first
     best_ratio_line=$ratio_first_line
     best_ratio_hall=$location
+  fi
+
+  if [[ "$first_protein" -gt 0 ]]; then
+
+    # Walking time in minutes from the CoRec to this hall
+    case "$location" in
+      Wiley)       walk_minutes=1 ;;
+      Ford)        walk_minutes=7 ;;
+      Windsor)     walk_minutes=3 ;;
+      Hillenbrand) walk_minutes=7 ;;
+      Earhart)     walk_minutes=15 ;;
+    esac
   fi
 
   echo ""
