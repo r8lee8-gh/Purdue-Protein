@@ -2,9 +2,10 @@
 
 date_str=$(date +"%m-%d-%Y")
 
-min_protein=20
+# Default is 0 so there is no minimum unless one is given
+min_protein=0
 
-# If $1 has a dash, treat it as a date; otherwise treat it as min_protein. Date is defaulted to today, min_protein to 20
+# If $1 has a dash, treat it as a date; otherwise treat it as min_protein
 if [[ "$1" == *-* ]]; then
   date_str="$1"
   if [ "$2" != "" ]; then
@@ -20,28 +21,30 @@ locations="Ford Wiley Windsor Hillenbrand Earhart"
 for location in $locations; do
 
   url="https://api.hfs.purdue.edu/menus/v2/locations/$location/$date_str"
-
+  
+  echo "----------------------------------------"
   echo "Checking $location for $date_str:"
 
-  # Fetch the JSON data from the API
   json=$(curl -s "$url")
 
-  # Count the number of items in the JSON data
   items=$(echo "$json" | jq '[.Meals[].Stations[].Items[]] | length')
 
-  # Check if there are any meals available for the specified date, if not, move to next location
   if (( "$items" == 0 )); then
     echo "No meals today for $location."
     continue
   fi
 
-  # Finds every menu item that has nutrition information available and extracts the ID for each item.
-  # Then, it uses the ID to fetch the nutrition information for each item and prints the name and macros
-  ids=$(echo "$json" | jq -r '.Meals[].Stations[].Items[] | select(.NutritionReady == true) | .ID')
+  # sort -u removes repeats, since the same item can be on more than one meal
+  ids=$(echo "$json" | jq -r '.Meals[].Stations[].Items[] | select(.NutritionReady == true) | .ID' | sort -u)
 
-  found=0
+  # Keep track of the top 3 for this location (reset for every location)
+  first_protein=0
+  first_line=""
+  second_protein=0
+  second_line=""
+  third_protein=0
+  third_line=""
 
-  # Loop through each item and fetch the nutrition information
   for id in $ids; do
     item_json=$(curl -s "https://api.hfs.purdue.edu/menus/v2/items/$id")
     name=$(echo "$item_json" | jq -r '.Name')
@@ -50,19 +53,46 @@ for location in $locations; do
     fat=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total fat") | .Value')
     carbs=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total Carbohydrate") | .Value')
 
-    
+    # Cut off anything after the decimal point for easier use of -ge
     protein_int=${protein%.*}
 
-     # Cut off anything after the decimal point for easier use of -ge
     if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]]; then
-      echo "$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
-      found=1
+
+      line="$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
+
+      # Check if this item beats first, second, or third place
+      if [[ "$protein_int" -gt "$first_protein" ]]; then
+        third_protein=$second_protein
+        third_line=$second_line
+        second_protein=$first_protein
+        second_line=$first_line
+        first_protein=$protein_int
+        first_line=$line
+      elif [[ "$protein_int" -gt "$second_protein" ]]; then
+        third_protein=$second_protein
+        third_line=$second_line
+        second_protein=$protein_int
+        second_line=$line
+      elif [[ "$protein_int" -gt "$third_protein" ]]; then
+        third_protein=$protein_int
+        third_line=$line
+      fi
+
     fi
 
   done
 
-  if [[ "$found" == 0 ]]; then
+  # Print whatever top items were found
+  if [[ "$first_line" == "" ]]; then
     echo "No items found with at least $min_protein grams of protein at $location."
+  else
+    echo "$first_line"
+    if [[ "$second_line" != "" ]]; then
+      echo "$second_line"
+    fi
+    if [[ "$third_line" != "" ]]; then
+      echo "$third_line"
+    fi
   fi
 
 done
