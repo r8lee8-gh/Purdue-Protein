@@ -39,6 +39,8 @@ for location in $locations; do
   # Then, it uses the ID to fetch the nutrition information for each item and prints the name and macros
   ids=$(echo "$json" | jq -r '.Meals[].Stations[].Items[] | select(.NutritionReady == true) | .ID')
 
+  found=0
+
   # Loop through each item and fetch the nutrition information
   for id in $ids; do
     item_json=$(curl -s "https://api.hfs.purdue.edu/menus/v2/items/$id")
@@ -54,8 +56,13 @@ for location in $locations; do
      # Cut off anything after the decimal point for easier use of -ge
     if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]]; then
       echo "$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
+      found=1
     fi
 
   done
+
+  if [[ "$found" == 0 ]]; then
+    echo "No items found with at least $min_protein grams of protein at $location."
+  fi
 
 done

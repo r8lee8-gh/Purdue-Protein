@@ -17,11 +17,12 @@ The software runs live via the terminal, making an HTTP request to fetch dining 
 - **External tools:** curl, jq, Purdue Housing & Food Services (HFS) Dining Menus API
 
 ## Setup & Usage
-
-1. Clone the repository: `git clone https://github.com/r8lee8-gh/Purdue-Protein.git`
-2. Navigate to the directory: `cd Purdue-Protein`
-3. Make the script executable: `chmod +x purdue-protein.sh`
-4. Run the script: `./purdue-protein.sh`
+1. Ensure you are on an environment that can run Bash (Linux, macOS, Windows via WSL or Git Bash)
+2. Install `curl` and `jq` based on your operating system. Curl often comes preinstalled, run curl --version to verify.
+3. Clone the repository: `git clone https://github.com/r8lee8-gh/Purdue-Protein.git`
+4. Navigate to the directory: `cd Purdue-Protein`
+5. Make the script executable: `chmod +x purdue-protein.sh`
+6. Run the script: `./purdue-protein.sh`
 
 ## Roadmap
 
