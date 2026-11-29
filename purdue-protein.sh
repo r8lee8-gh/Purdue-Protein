@@ -1,6 +1,19 @@
 #!/bin/bash
 
+
+if ! command -v jq > /dev/null; then
+  echo "Error: jq is not installed. Please install it and try again."
+  exit 1
+fi
+
+if [[ "$#" -gt 2 ]]; then
+  echo "Error: too many arguments. Correct usage: ./purdue-protein.sh [MM-DD-YYYY] [min_protein]"
+  exit 1
+fi
+
 date_str=$(date +"%m-%d-%Y")
+
+
 
 # Default is 0 so there is no minimum unless one is given
 min_protein=0
@@ -15,6 +28,18 @@ if [[ "$1" == *-* ]]; then
   fi
 elif [ "$1" != "" ]; then
   min_protein="$1"
+fi
+
+#Check if the date is in the correct format (MM-DD-YYYY)
+if ! [[ "$date_str" =~ ^[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]]; then
+  echo "Error: '$date_str' is not a valid date. Use MM-DD-YYYY, like 11-30-2026."
+  exit 1
+fi
+
+#Check if the minimum protein is a whole number
+if ! [[ "$min_protein" =~ ^[0-9]+$ ]]; then
+  echo "Error: minimum protein must be a whole number, like 25"
+  exit 1
 fi
 
 best_protein_value=0
@@ -182,7 +207,7 @@ for location in $locations; do
   if [[ "$location" == "Wiley" ]]; then
       wiley_protein=$first_protein
       echo "Walk-worthiness: Wiley is closest to the CoRec ($walk_minutes min), so it is the baseline."
-    elif [[ "$wiley_protein" -eq 0 ]]; then
+    elif [[ "$wiley_protein" == 0 ]]; then
       echo "Walk-worthiness: not available"
     else
       extra_minutes=$(( walk_minutes - baseline_minutes ))
