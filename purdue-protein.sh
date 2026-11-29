@@ -3,9 +3,12 @@
 
 # variable for the date as a paramater, default to today if none provided
 date_str=$(date +"%m-%d-%Y")
-if [ "$1" != "" ]; then
+if [[ "$1" != "" ]]; then
   date_str="$1"
 fi
+
+# minimum protein threshold for filtering menu items
+min_protein=20
 
 # list of dining court locations to check
 locations="Ford Wiley Windsor Hillenbrand Earhart"
@@ -41,7 +44,14 @@ for location in $locations; do
     calories=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Calories") | .Value')
     fat=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total fat") | .Value')
     carbs=$(echo "$item_json" | jq -r '.Nutrition[] | select(.Name == "Total Carbohydrate") | .Value')
-    echo "$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
+
+    # Cut off anything after the decimal point for easier use of -ge
+    protein_int=${protein%.*}
+
+    if [[ "$protein_int" != "" ]] && [[ "$protein_int" != "null" ]] && [[ "$protein_int" -ge "$min_protein" ]]; then
+      echo "$name - Protein: ${protein}g | Calories: $calories | Fat: $fat | Carbs: $carbs"
+    fi
+
   done
 
 done
