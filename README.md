@@ -4,7 +4,7 @@ A Bash-based command-line tool that parses the Purdue dining API to find high-pr
 
 ## The Problem
 
-Purdue students that are into fitness and the gym face the daily issue of going through the Purdue dining app to find the items with the highest protein items and where they are located. Students have to open the app, search through each dining hall, find items with the highest protein and a low amount of calories, and then decide where to go. Protein, calories, and other macronutrients are crucial measures to track if you are trying to build muscle, and as someone who goes to the gym consistently, I need an extremely quick and easy way to find the item with the most protein and optionally a low amount of calories.
+Purdue students that are into fitness and the gym face the daily issue of going through the Purdue dining app to find the items with the highest protein and where they are located. Students have to open the app, search through each dining hall, find items with the highest protein and a low amount of calories, and then decide where to go. Protein, calories, and other macronutrients are crucial measures to track if you are trying to build muscle, and as someone who goes to the gym consistently, I need an extremely quick and easy way to find the item with the most protein and optionally a low amount of calories. The best option is also often at a hall that is farther away, so I also wanted to know whether the extra walk is worth it.
 
 ## How It Works
 
@@ -97,7 +97,7 @@ Leanest protein: Hillenbrand - Braised Chicken Breast - Protein: 26.3246g | Calo
 For each hall, the script prints the top three items by total protein, the top three by protein per 100 calories, and a walk-worthiness line comparing that hall to Wiley (starting from the CoRec). It ends with the best items across all halls.
 
 ## Demo
-Video Walkthrough: 
+Video Walkthrough: [Youtube](https://www.youtube.com/watch?v=dcKPo1_erLM)
 
 ## Roadmap
 
